@@ -22,6 +22,7 @@ import com.hyphenate.callkit.bean.CallType
 import com.hyphenate.callkit.ui.MultiCallActivity
 import com.hyphenate.callkit.ui.SingleCallActivity
 import com.hyphenate.callkit.utils.ChatLog
+import com.hyphenate.callkit.utils.PermissionHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -118,14 +119,17 @@ class CallForegroundService : Service() {
 
         // 立即启动前台服务以避免超时异常（必须在5秒内调用）
         val notification = createNotification()
+        val mediaPermissions = PermissionHelper.mediaPermissions(CallKitClient.callType.value)
 
         try {
             // 根据 Android 版本，选择合适的方式处理前台服务
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 // 对于 Android 11 及以上版本，启动前台服务并指定多种服务类型
-                val serviceTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or
+                var serviceTypes = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                if (android.Manifest.permission.CAMERA in mediaPermissions) {
+                    serviceTypes = serviceTypes or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+                }
                 this.startForeground(NOTIFICATION_ID, notification, serviceTypes)
             } else {
                 // 对于 Android 11 以下版本，无需指定服务类型，简单地启动前台服务即可
@@ -145,7 +149,7 @@ class CallForegroundService : Service() {
             ChatLog.e(TAG, "Error starting foreground service:" + ex)
         }
         // 检查权限（在启动前台服务之后）
-        checkRequiredPermissions()
+        checkRequiredPermissions(mediaPermissions)
 
         // 检查电池优化状态
         checkBatteryOptimization()
@@ -221,12 +225,7 @@ class CallForegroundService : Service() {
     /**
      * 检查必需权限
      */
-    private fun checkRequiredPermissions(): Boolean {
-        val requiredPermissions = arrayOf(
-            android.Manifest.permission.RECORD_AUDIO,
-            android.Manifest.permission.CAMERA
-        )
-
+    private fun checkRequiredPermissions(requiredPermissions: Array<String>): Boolean {
         for (permission in requiredPermissions) {
             if (ContextCompat.checkSelfPermission(
                     this,

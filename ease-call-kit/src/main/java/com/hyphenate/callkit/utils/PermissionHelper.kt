@@ -11,6 +11,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import com.hyphenate.callkit.bean.CallType
 import com.hyphenate.callkit.telecom.TelecomHelper
 
 /**
@@ -24,6 +25,13 @@ import com.hyphenate.callkit.telecom.TelecomHelper
 object PermissionHelper {
     
     private const val TAG = "Callkit PermissionHelper"
+
+    internal fun mediaPermissions(callType: CallType): Array<String> =
+        if (callType == CallType.SINGLE_VOICE_CALL) {
+            arrayOf(Manifest.permission.RECORD_AUDIO)
+        } else {
+            arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA)
+        }
     
     /**
      * \~chinese
