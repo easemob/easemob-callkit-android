@@ -241,10 +241,7 @@ abstract class BaseCallActivity<T : ViewBinding> : AppCompatActivity() {
 
     // 获取体验实时音视频互动所需的录音、摄像头等权限
     private fun getRequiredPermissions(): Array<String> {
-        var basePermission = arrayOf(
-            Manifest.permission.RECORD_AUDIO,  // 录音权限
-            Manifest.permission.CAMERA,  // 摄像头权限
-        )
+        var basePermission = PermissionHelper.mediaPermissions(CallKitClient.callType.value)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             basePermission += arrayOf(
                 Manifest.permission.READ_PHONE_STATE,  // 读取电话状态权限
